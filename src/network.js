@@ -40,6 +40,8 @@ export class Network {
 
     static infoTimeout = 90 * 1000;
 
+    static searchFillTimeout = 15 * 1000;
+
     static playlistTimeout = 5 * 60 * 1000;
 
     static downloadTimeout = 30 * 60 * 1000;
@@ -203,7 +205,14 @@ export class Network {
      */
     static async fetchSearch(query, cookies) {
         var info = await this.fetchInfo(`ytsearch${this.searchCount}:${query}`, cookies, {extractorArgs: {youtubetab: ["approximate_date"]}});
-        return (info.entries ?? []).filter(entry => /^[A-Za-z0-9_-]{11}$/.test(entry?.id)).map(entry => ({id: entry.id, title: entry.title ?? "", channel: entry.channel ?? entry.uploader ?? "", views: entry.view_count ?? null, duration: entry.duration ?? null, timestamp: entry.timestamp ?? null})).sort((first, second) => (second.views ?? -1) - (first.views ?? -1));
+        var results = (info.entries ?? []).filter(entry => /^[A-Za-z0-9_-]{11}$/.test(entry?.id)).map(entry => ({id: entry.id, title: entry.title ?? "", channel: entry.channel ?? entry.uploader ?? "", views: entry.view_count ?? null, duration: entry.duration ?? null, timestamp: entry.timestamp ?? null}));
+        await Promise.allSettled(results.filter(result => !result.channel || result.views == null).map(async result => {
+            var video = await Utility.timeout(this.fetchInfo(`https://www.youtube.com/watch?v=${result.id}`, cookies), this.searchFillTimeout, "Reading video info timed out");
+            result.channel ||= video.channel ?? video.uploader ?? "";
+            result.views ??= video.view_count ?? null;
+            result.timestamp ??= video.timestamp ?? null;
+        }));
+        return results.sort((first, second) => (second.views ?? -1) - (first.views ?? -1));
     }
 
     /**
