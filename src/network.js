@@ -144,9 +144,10 @@ export class Network {
     /**
      * @param {string} url
      * @param {string | null} [cookies]
+     * @param {Record<string, any>} [options] extra yt-dlp options
      */
-    static fetchInfo(url, cookies) {
-        return this.withCookies(cookies, copy => this.ytdlp.getInfoAsync(url, {cookies: copy}));
+    static fetchInfo(url, cookies, options) {
+        return this.withCookies(cookies, copy => this.ytdlp.getInfoAsync(url, {cookies: copy, ...options}));
     }
 
     /**
@@ -201,8 +202,8 @@ export class Network {
      * @returns {Promise<SearchResult[]>}
      */
     static async fetchSearch(query, cookies) {
-        var info = await this.fetchInfo(`ytsearch${this.searchCount}:${query}`, cookies);
-        return (info.entries ?? []).filter(entry => /^[A-Za-z0-9_-]{11}$/.test(entry?.id)).map(entry => ({id: entry.id, title: entry.title ?? "", channel: entry.channel ?? entry.uploader ?? "", views: entry.view_count ?? null, duration: entry.duration ?? null})).sort((first, second) => (second.views ?? -1) - (first.views ?? -1));
+        var info = await this.fetchInfo(`ytsearch${this.searchCount}:${query}`, cookies, {extractorArgs: {youtubetab: ["approximate_date"]}});
+        return (info.entries ?? []).filter(entry => /^[A-Za-z0-9_-]{11}$/.test(entry?.id)).map(entry => ({id: entry.id, title: entry.title ?? "", channel: entry.channel ?? entry.uploader ?? "", views: entry.view_count ?? null, duration: entry.duration ?? null, timestamp: entry.timestamp ?? null})).sort((first, second) => (second.views ?? -1) - (first.views ?? -1));
     }
 
     /**

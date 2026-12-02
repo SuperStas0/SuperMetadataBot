@@ -416,7 +416,7 @@ export class User {
             this.status = previous;
             if (!results.length) return this.notify(`Nothing found: ${query}`);
             this.results = results;
-            var text = results.map((result, index) => `${index + 1}\\. \`${Utility.escapeCode(result.title)}\`\n${Utility.escapeText([result.channel, result.views != null && `${Utility.getViewsString(result.views)} views`, result.duration && Utility.getDurationString(result.duration)].filter(part => part).join(", "))}`).join("\n\n");
+            var text = results.map((result, index) => `${index + 1}\\. \`${Utility.escapeCode(result.title)}\`\n${Utility.escapeText([result.channel, result.views != null && `${Utility.getViewsString(result.views)} views`, result.timestamp != null && Utility.getAgeString(result.timestamp), result.duration && Utility.getDurationString(result.duration)].filter(part => part).join(", "))}`).join("\n\n");
             var msg = await App.app.telegram.sendMessage(this.id, text, Menus.GenerateSearch(results.length));
             this.searchMenu = msg.message_id;
         }
@@ -770,6 +770,10 @@ export class User {
             var poster = audio.poster && await this.getPosterFile();
             await Network.uploadFile(this.id, audioPath, {title: title, performer: audio.performer, duration: duration, thumbnail: poster && {source: poster}}, this.progress(`Uploading: ${title}`, signal), signal);
             History.update(audio);
+            if (!audio.cuts.length && audio.sourceMessage) {
+                App.app.telegram.deleteMessage(this.id, audio.sourceMessage).catch(() => {});
+                audio.sourceMessage = null;
+            }
         }
         catch (error) {
             if (!signal.aborted) {

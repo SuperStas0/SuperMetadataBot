@@ -197,6 +197,21 @@ export class Utility {
     }
 
     /**
+     * @param {number} timestamp in seconds, yt-dlp rounds the relative time of YouTube to the nearest unit
+     * @returns {string} how long ago, like "3 years ago", empty for a future time
+     */
+    static getAgeString(timestamp) {
+        var seconds = Date.now() / 1000 - timestamp;
+        if (seconds < 0) return "";
+        var days = Math.floor((seconds + 43200) / 86400);
+        var months = Math.round(days / 30.4375);
+        var parts = seconds < 3600 ? [[Math.floor((seconds + 30) / 60), "minute"]] : seconds < 84600 ? [[Math.floor((seconds + 1800) / 3600), "hour"]] : [[Math.floor(months / 12), "year"], [days >= 30 ? months : 0, "month"], [Math.floor(days / 7), "week"], [days, "day"]];
+        var part = parts.find(item => item[0] >= 1);
+        if (!part) return "just now";
+        return `${part[0]} ${part[1]}${part[0] > 1 ? "s" : ""} ago`;
+    }
+
+    /**
      * @param {number | null} views
      */
     static getViewsString(views) {
